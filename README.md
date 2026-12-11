@@ -33,6 +33,8 @@ compile time count toward the timed runs; output is written with
 `os.write` and the process exits via `os._exit` once it is flushed.
 
 The program is deterministic: two runs write byte-identical outputs.
+Verified locally against brute force on thousands of randomized cases
+and against the kit's public examples before submission.
 
 ## License
 
