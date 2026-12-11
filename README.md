@@ -11,19 +11,26 @@ Exact 0/1 knapsack solver for the [make.fun bounty](https://make.fun/bounty/u-ha
 Every case meets at least one of the bounty's four bounds, and the solver
 picks the cheapest exact method per case:
 
-- **All usable items fit** — the answer is their total value.
-- **n × W ≤ 2,000,000** — capacity DP, in SWAR packed-field form: the
-  whole DP table lives in one Python bigint, one lane per capacity, and
-  each item is processed with a handful of C-level bigint operations
-  (shift / add / subtract / and / xor) using the guard-bit trick for the
-  lane-wise maximum.
-- **n × total value ≤ 2,000,000** — value DP (minimum weight per value),
-  the same packed-field machinery with a lane-wise minimum.
-- **n ≤ 30** — meet in the middle with incremental Pareto pruning of
-  each half (the cap adapts when the frontier is genuinely large, so
-  near-proportional weights and values degrade to plain enumeration
-  instead of paying for sorts that prune nothing).
+- **All usable items fit** — the answer is their total value (detected
+  early, before converting weights, when the capacity dwarfs every
+  possible total weight).
+- **n × total value ≤ 2,000,000** — complement-form SWAR DP: the whole
+  table lives in one Python bigint, one reversed lane per removed-value
+  budget (lane width from the actual total weight), and each item is a
+  handful of C-level bigint operations with the guard-bit lane maximum.
+  A greedy lower bound caps the budget that needs lanes.
+- **n × W ≤ 2,000,000** — the same reversed-lane SWAR DP over capacity,
+  with lane width from a Dantzig upper bound instead of the total value,
+  and a per-weight reduction (only the `W // w` most valuable items of
+  each weight can matter) when items vastly outnumber capacities.
+- **n ≤ 30** — meet in the middle over packed `weight << k | value`
+  subset keys kept sorted by Timsort merges, Pareto-pruned only while
+  pruning keeps paying off.
 - Otherwise, an exact Pareto-frontier DP safety net.
+
+The source is kept compact and imports minimal because startup and
+compile time count toward the timed runs; output is written with
+`os.write` and the process exits via `os._exit` once it is flushed.
 
 The program is deterministic: two runs write byte-identical outputs.
 
